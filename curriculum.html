@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Curriculum Library Repository</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans min-h-screen flex flex-col">
+
+    <!-- Header Navigation -->
+    <header class="bg-slate-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-indigo-600 rounded-lg">
+                    <i data-lucide="book-open" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Curriculum Library Repository</h1>
+                    <p class="text-xs text-slate-400">Centralized Asset Management & Version Control</p>
+                </div>
+            </div>
+            
+            <!-- Quick Actions: Export / Import JSON -->
+            <div class="flex items-center gap-3">
+                <button onclick="exportJSON()" class="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium rounded-lg border border-slate-700 transition">
+                    <i data-lucide="download" class="w-4 h-4 text-indigo-400"></i> Export JSON
+                </button>
+                <label class="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium rounded-lg border border-slate-700 cursor-pointer transition">
+                    <i data-lucide="upload" class="w-4 h-4 text-emerald-400"></i> Import JSON
+                    <input type="file" id="jsonInput" accept=".json" class="hidden" onchange="importJSON(event)">
+                </label>
+                <button onclick="openModal()" class="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Add Curriculum
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+
+        <!-- Analytics Overview Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Curricula</p>
+                    <h3 id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+                </div>
+                <div class="p-3 bg-indigo-50 text-indigo-600 rounded-lg">
+                    <i data-lucide="folder-archive" class="w-6 h-6"></i>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Programs</p>
+                    <h3 id="statPrograms" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+                </div>
+                <div class="p-3 bg-emerald-50 text-emerald-600 rounded-lg">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">ZIP Packages</p>
+                    <h3 id="statZips" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+                </div>
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-lg">
+                    <i data-lucide="file-zip" class="w-6 h-6"></i>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Reviews Due Soon</p>
+                    <h3 id="statReview" class="text-2xl font-bold text-amber-600 mt-1">0</h3>
+                </div>
+                <div class="p-3 bg-amber-50 text-amber-600 rounded-lg">
+                    <i data-lucide="calendar-clock" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter & Search Controls -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6 flex flex-col md:flex-row gap-4 justify-between items-center">
+            <div class="relative w-full md:w-96">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="searchInput" oninput="renderTable()" placeholder="Search by name, author, or alignment..." class="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <label class="text-xs font-semibold text-slate-500 whitespace-nowrap">Program:</label>
+                <select id="programFilter" onchange="renderTable()" class="border border-slate-300 text-slate-700 text-sm rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full md:w-48">
+                    <option value="">All Programs</option>
+                </select>
+                <button onclick="resetData()" class="px-3 py-2 text-xs font-medium text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 rounded-lg transition whitespace-nowrap">
+                    Reset Demo Data
+                </button>
+            </div>
+        </div>
+
+        <!-- Data Table Container -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                            <th class="py-4 px-6">Curriculum Name</th>
+                            <th class="py-4 px-6">Date Created</th>
+                            <th class="py-4 px-6">Author</th>
+                            <th class="py-4 px-6">Program Alignment</th>
+                            <th class="py-4 px-6">Curriculum Review Date</th>
+                            <th class="py-4 px-6">File Upload (ZIP)</th>
+                            <th class="py-4 px-6 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-200 text-sm">
+                        <!-- Dynamic Rows Injected Here -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="emptyState" class="hidden p-12 text-center">
+                <i data-lucide="folder-search" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                <p class="text-slate-600 font-medium">No curriculum records found</p>
+                <p class="text-slate-400 text-xs mt-1">Try adjusting your filters or add a new record.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Form: Add / Edit Record -->
+    <div id="modalOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden transform transition-all">
+            <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center">
+                <h3 id="modalTitle" class="font-bold text-lg">Add New Curriculum Record</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="curriculumForm" onsubmit="saveCurriculum(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editIndex" value="-1">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Curriculum Name *</label>
+                    <input type="text" id="curriculumName" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="e.g., Advanced STEM Robotics Module 1">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Date Created *</label>
+                        <input type="date" id="dateCreated" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Review Date *</label>
+                        <input type="date" id="reviewDate" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Author *</label>
+                    <input type="text" id="author" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="e.g., Dr. Eleanor Vance">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Program Alignment *</label>
+                    <input type="text" id="programAlignment" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="e.g., Engineering & Technology">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Curriculum Package (.ZIP)</label>
+                    <div class="border-2 border-dashed border-slate-300 rounded-lg p-4 text-center hover:bg-slate-50 transition cursor-pointer relative">
+                        <i data-lucide="archive" class="w-8 h-8 text-slate-400 mx-auto mb-1"></i>
+                        <p id="zipFileNameDisplay" class="text-xs text-slate-600 font-medium">Click or drag a .zip file here</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Maximum size: 50MB</p>
+                        <input type="file" id="zipFile" accept=".zip" onchange="handleZipSelection(event)" class="absolute inset-0 opacity-0 cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="pt-4 flex justify-end gap-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-semibold transition">Save Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application Script Logic -->
+    <script>
+        // Pre-populated Initial Sample Data
+        const initialCurricula = [
+            {
+                id: "curr-001",
+                curriculumName: "Advanced Cyber Security & Network Defense",
+                dateCreated: "2025-09-15",
+                author: "Prof. Marcus Brody",
+                programAlignment: "Information Technology",
+                reviewDate: "2026-11-01",
+                zipName: "cyber_sec_v2.1.zip",
+                zipSize: "14.2 MB"
+            },
+            {
+                id: "curr-002",
+                curriculumName: "Human Anatomy & Physiology Lab Manual",
+                dateCreated: "2025-01-10",
+                author: "Dr. Sarah Jenkins",
+                programAlignment: "Health Sciences",
+                reviewDate: "2026-08-30",
+                zipName: "anatomy_lab_2025.zip",
+                zipSize: "32.8 MB"
+            },
+            {
+                id: "curr-003",
+                curriculumName: "Automotive Diagnostics & EV Systems",
+                dateCreated: "2025-06-20",
+                author: "David Miller",
+                programAlignment: "Career & Technical Education",
+                reviewDate: "2027-01-15",
+                zipName: "ev_diagnostics_unit3.zip",
+                zipSize: "8.5 MB"
+            }
+        ];
+
+        let curriculaData = [];
+        let tempZipInfo = { name: "", size: "" };
+
+        // Initialize Application
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            lucide.createIcons();
+        });
+
+        function loadData() {
+            const saved = localStorage.getItem('curriculum_library_db');
+            if (saved) {
+                try {
+                    curriculaData = JSON.parse(saved);
+                } catch(e) {
+                    curriculaData = [...initialCurricula];
+                }
+            } else {
+                curriculaData = [...initialCurricula];
+                saveDataToStorage();
+            }
+            populateProgramFilter();
+            renderTable();
+        }
+
+        function saveDataToStorage() {
+            localStorage.setItem('curriculum_library_db', JSON.stringify(curriculaData));
+        }
+
+        function renderTable() {
+            const tableBody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+            const programFilter = document.getElementById('programFilter').value;
+
+            tableBody.innerHTML = '';
+
+            const filteredData = curriculaData.filter(item => {
+                const matchesSearch = item.curriculumName.toLowerCase().includes(searchQuery) ||
+                                      item.author.toLowerCase().includes(searchQuery) ||
+                                      item.programAlignment.toLowerCase().includes(searchQuery);
+                const matchesProgram = programFilter === '' || item.programAlignment === programFilter;
+                return matchesSearch && matchesProgram;
+            });
+
+            if (filteredData.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                filteredData.forEach((item, index) => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-slate-50/80 transition-colors';
+
+                    const reviewBadgeClass = getReviewStatusClass(item.reviewDate);
+
+                    row.innerHTML = `
+                        <td class="py-4 px-6 font-semibold text-slate-900">${escapeHtml(item.curriculumName)}</td>
+                        <td class="py-4 px-6 text-slate-600 whitespace-nowrap">${formatDate(item.dateCreated)}</td>
+                        <td class="py-4 px-6 text-slate-700 font-medium">${escapeHtml(item.author)}</td>
+                        <td class="py-4 px-6">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                ${escapeHtml(item.programAlignment)}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6 whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium ${reviewBadgeClass}">
+                                <i data-lucide="clock" class="w-3.5 h-3.5"></i> ${formatDate(item.reviewDate)}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6 whitespace-nowrap">
+                            ${item.zipName ? `
+                                <div class="flex items-center gap-2">
+                                    <button onclick="downloadZipSim('${escapeHtml(item.zipName)}')" class="flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-medium border border-slate-300 transition" title="Download ZIP File">
+                                        <i data-lucide="file-archive" class="w-3.5 h-3.5 text-blue-600"></i>
+                                        <span class="max-w-[120px] truncate">${escapeHtml(item.zipName)}</span>
+                                    </button>
+                                    <span class="text-[10px] text-slate-400">(${item.zipSize || 'ZIP'})</span>
+                                </div>
+                            ` : `<span class="text-slate-400 text-xs italic">No file attached</span>`}
+                        </td>
+                        <td class="py-4 px-6 text-right whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-2">
+                                <button onclick="editRecord('${item.id}')" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition" title="Edit Record">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteRecord('${item.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition" title="Delete Record">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+
+            updateMetrics();
+            lucide.createIcons();
+        }
+
+        function updateMetrics() {
+            document.getElementById('statTotal').innerText = curriculaData.length;
+            
+            const programs = new Set(curriculaData.map(c => c.programAlignment));
+            document.getElementById('statPrograms').innerText = programs.size;
+
+            const zipsCount = curriculaData.filter(c => c.zipName && c.zipName.trim() !== '').length;
+            document.getElementById('statZips').innerText = zipsCount;
+
+            const today = new Date();
+            const ninetyDays = new Date();
+            ninetyDays.setDate(today.getDate() + 90);
+
+            const upcomingReviews = curriculaData.filter(c => {
+                const rDate = new Date(c.reviewDate);
+                return rDate <= ninetyDays;
+            }).length;
+
+            document.getElementById('statReview').innerText = upcomingReviews;
+        }
+
+        function populateProgramFilter() {
+            const filterSelect = document.getElementById('programFilter');
+            const currentVal = filterSelect.value;
+            const programs = Array.from(new Set(curriculaData.map(c => c.programAlignment))).sort();
+
+            filterSelect.innerHTML = '<option value="">All Programs</option>';
+            programs.forEach(prog => {
+                const opt = document.createElement('option');
+                opt.value = prog;
+                opt.textContent = prog;
+                filterSelect.appendChild(opt);
+            });
+            filterSelect.value = currentVal;
+        }
+
+        function handleZipSelection(event) {
+            const file = event.target.files[0];
+            if (file) {
+                tempZipInfo.name = file.name;
+                tempZipInfo.size = formatBytes(file.size);
+                document.getElementById('zipFileNameDisplay').innerText = `Selected: ${file.name} (${tempZipInfo.size})`;
+            }
+        }
+
+        function saveCurriculum(event) {
+            event.preventDefault();
+
+            const editIndex = parseInt(document.getElementById('editIndex').value);
+            const name = document.getElementById('curriculumName').value.trim();
+            const dateCreated = document.getElementById('dateCreated').value;
+            const reviewDate = document.getElementById('reviewDate').value;
+            const author = document.getElementById('author').value.trim();
+            const programAlignment = document.getElementById('programAlignment').value.trim();
+
+            if (editIndex >= 0) {
+                // Update Existing
+                const existing = curriculaData[editIndex];
+                curriculaData[editIndex] = {
+                    ...existing,
+                    curriculumName: name,
+                    dateCreated: dateCreated,
+                    reviewDate: reviewDate,
+                    author: author,
+                    programAlignment: programAlignment,
+                    zipName: tempZipInfo.name || existing.zipName,
+                    zipSize: tempZipInfo.size || existing.zipSize
+                };
+            } else {
+                // Add New
+                const newItem = {
+                    id: 'curr-' + Date.now(),
+                    curriculumName: name,
+                    dateCreated: dateCreated,
+                    author: author,
+                    programAlignment: programAlignment,
+                    reviewDate: reviewDate,
+                    zipName: tempZipInfo.name || "",
+                    zipSize: tempZipInfo.size || ""
+                };
+                curriculaData.unshift(newItem);
+            }
+
+            saveDataToStorage();
+            populateProgramFilter();
+            renderTable();
+            closeModal();
+        }
+
+        function editRecord(id) {
+            const index = curriculaData.findIndex(item => item.id === id);
+            if (index === -1) return;
+
+            const item = curriculaData[index];
+            document.getElementById('editIndex').value = index;
+            document.getElementById('curriculumName').value = item.curriculumName;
+            document.getElementById('dateCreated').value = item.dateCreated;
+            document.getElementById('reviewDate').value = item.reviewDate;
+            document.getElementById('author').value = item.author;
+            document.getElementById('programAlignment').value = item.programAlignment;
+
+            tempZipInfo = { name: item.zipName || "", size: item.zipSize || "" };
+            document.getElementById('zipFileNameDisplay').innerText = item.zipName 
+                ? `Attached: ${item.zipName} (${item.zipSize})` 
+                : "Click or drag a .zip file here";
+
+            document.getElementById('modalTitle').innerText = "Edit Curriculum Record";
+            document.getElementById('modalOverlay').classList.remove('hidden');
+        }
+
+        function deleteRecord(id) {
+            if (confirm("Are you sure you want to delete this curriculum record?")) {
+                curriculaData = curriculaData.filter(item => item.id !== id);
+                saveDataToStorage();
+                populateProgramFilter();
+                renderTable();
+            }
+        }
+
+        function openModal() {
+            document.getElementById('curriculumForm').reset();
+            document.getElementById('editIndex').value = -1;
+            tempZipInfo = { name: "", size: "" };
+            document.getElementById('zipFileNameDisplay').innerText = "Click or drag a .zip file here";
+            document.getElementById('dateCreated').valueAsDate = new Date();
+            
+            // Default review date to 1 year ahead
+            const nextYear = new Date();
+            nextYear.setFullYear(nextYear.getFullYear() + 1);
+            document.getElementById('reviewDate').valueAsDate = nextYear;
+
+            document.getElementById('modalTitle').innerText = "Add New Curriculum Record";
+            document.getElementById('modalOverlay').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.add('hidden');
+        }
+
+        // Export data as JSON file
+        function exportJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(curriculaData, null, 2));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `curriculum_library_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+        }
+
+        // Import data from JSON file
+        function importJSON(event) {
+            const fileReader = new FileReader();
+            fileReader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed)) {
+                        curriculaData = parsed;
+                        saveDataToStorage();
+                        populateProgramFilter();
+                        renderTable();
+                        alert("Curriculum database imported successfully!");
+                    } else {
+                        alert("Invalid file format. Standard JSON array required.");
+                    }
+                } catch (err) {
+                    alert("Error parsing JSON file: " + err.message);
+                }
+            };
+            if (event.target.files[0]) {
+                fileReader.readAsText(event.target.files[0]);
+            }
+        }
+
+        function downloadZipSim(filename) {
+            alert(`Initiating download for package: "${filename}"`);
+        }
+
+        function resetData() {
+            if (confirm("Reset repository data back to initial default state?")) {
+                curriculaData = [...initialCurricula];
+                saveDataToStorage();
+                populateProgramFilter();
+                renderTable();
+            }
+        }
+
+        // Helpers
+        function getReviewStatusClass(reviewDateStr) {
+            const today = new Date();
+            const rDate = new Date(reviewDateStr);
+            const diffDays = Math.ceil((rDate - today) / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return "bg-rose-100 text-rose-800 border border-rose-200"; // Overdue
+            } else if (diffDays <= 90) {
+                return "bg-amber-100 text-amber-800 border border-amber-200"; // Pending soon
+            }
+            return "bg-slate-100 text-slate-700 border border-slate-200"; // Ok
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const options = { year: 'numeric', month: 'short', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString(undefined, options);
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
